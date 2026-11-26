@@ -1,0 +1,6 @@
+{
+  "name": "PJS Venture Post Studio",
+  "description": "Create and export PJS Venture vehicle listing social media posts with custom car photos and specifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
