@@ -1,26 +1,103 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Copy, Check, Download, BookmarkPlus } from 'lucide-react';
-import { CarPostData } from '../types/post';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, Check, Download, BookmarkPlus, RotateCcw } from 'lucide-react';
+import { CarPostData, POST_TEMPLATES, PostTemplateId } from '../types/post';
 import { renderCarPostCanvas } from '../utils/renderPostCanvas';
+import { generatePostDescription } from '../utils/generatePostDescription';
 
 interface PostPreviewStageProps {
   data: CarPostData;
   viewMode: 'preview' | 'compare';
   onViewModeChange: (mode: 'preview' | 'compare') => void;
+  onTemplateChange: (templateId: PostTemplateId) => void;
   onSaveDraft: () => void;
   draftSavedNotice: boolean;
 }
+
+const TemplateWireframeIcon: React.FC<{ id: PostTemplateId; active: boolean }> = ({
+  id,
+  active,
+}) => {
+  const stroke = active ? '#1D4ED8' : '#64748B';
+  const fillMuted = active ? '#DBEAFE' : '#E2E8F0';
+  const fillAccent = active ? '#F5A623' : '#94A3B8';
+
+  if (id === 'classic') {
+    return (
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="23" height="23" rx="2.5" stroke={stroke} strokeWidth="1.5" />
+        <rect x="3" y="3" width="20" height="10" rx="1" fill={fillMuted} />
+        <rect x="3" y="14.5" width="20" height="3.5" rx="0.75" fill={fillAccent} />
+        <rect x="3" y="19.5" width="9" height="3" rx="0.75" fill={stroke} />
+      </svg>
+    );
+  }
+  if (id === 'split_showcase') {
+    return (
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="23" height="23" rx="2.5" stroke={stroke} strokeWidth="1.5" />
+        <rect x="3" y="3" width="13.5" height="13" rx="1" fill={fillMuted} />
+        <rect x="18" y="3" width="5" height="2.6" rx="0.6" fill={fillAccent} />
+        <rect x="18" y="6.5" width="5" height="2.6" rx="0.6" fill={fillAccent} />
+        <rect x="18" y="10" width="5" height="2.6" rx="0.6" fill={fillAccent} />
+        <rect x="18" y="13.5" width="5" height="2.5" rx="0.6" fill={fillAccent} />
+        <rect x="3" y="18" width="20" height="4.5" rx="0.75" fill={stroke} />
+      </svg>
+    );
+  }
+  if (id === 'magazine_hero') {
+    return (
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="23" height="23" rx="2.5" stroke={stroke} strokeWidth="1.5" />
+        <rect x="3" y="3" width="20" height="13" rx="1" fill={fillMuted} />
+        <rect x="4.5" y="11" width="9" height="3.5" rx="0.75" fill={stroke} />
+        <rect x="15" y="11" width="6.5" height="3.5" rx="0.75" fill={fillAccent} />
+        <rect x="3" y="17.5" width="20" height="5" rx="0.75" fill={fillMuted} />
+      </svg>
+    );
+  }
+  if (id === 'clean_card') {
+    return (
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="23" height="23" rx="2.5" stroke={stroke} strokeWidth="1.5" />
+        <rect x="3" y="3" width="20" height="4" rx="0.75" fill={stroke} />
+        <rect x="3.5" y="8.5" width="19" height="9" rx="1.2" fill={fillMuted} />
+        <rect x="3.5" y="19" width="4" height="3.5" rx="0.75" fill={fillAccent} />
+        <rect x="8.8" y="19" width="4" height="3.5" rx="0.75" fill={fillAccent} />
+        <rect x="14.1" y="19" width="4" height="3.5" rx="0.75" fill={fillAccent} />
+        <rect x="19.4" y="19" width="3.2" height="3.5" rx="0.75" fill={fillAccent} />
+      </svg>
+    );
+  }
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="23" height="23" rx="2.5" fill="#FFFFFF" stroke={stroke} strokeWidth="1.5" />
+      <rect x="4" y="3.5" width="18" height="2.5" rx="0.6" fill="#CBD5E1" />
+      <rect x="4" y="7.5" width="18" height="9" rx="1.2" fill={fillMuted} stroke={stroke} strokeWidth="0.9" />
+      <rect x="13.5" y="13.5" width="7.5" height="4" rx="1" fill="#0F172A" />
+      <rect x="4" y="19" width="3.8" height="3.2" rx="0.6" fill={stroke} />
+      <rect x="8.7" y="19" width="3.8" height="3.2" rx="0.6" fill={stroke} />
+      <rect x="13.4" y="19" width="3.8" height="3.2" rx="0.6" fill={stroke} />
+      <rect x="18.2" y="19" width="3.8" height="3.2" rx="0.6" fill={stroke} />
+    </svg>
+  );
+};
 
 export const PostPreviewStage: React.FC<PostPreviewStageProps> = ({
   data,
   viewMode,
   onViewModeChange,
+  onTemplateChange,
   onSaveDraft,
   draftSavedNotice,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [customDescription, setCustomDescription] = useState<string | null>(null);
+  const [descCopied, setDescCopied] = useState(false);
+
+  const autoDescription = useMemo(() => generatePostDescription(data), [data]);
+  const activeDescription = customDescription ?? autoDescription;
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +158,27 @@ export const PostPreviewStage: React.FC<PostPreviewStageProps> = ({
     } finally {
       setExporting(false);
     }
+  };
+
+  const handleCopyDescription = async () => {
+    try {
+      if (navigator.clipboard && 'writeText' in navigator.clipboard) {
+        await navigator.clipboard.writeText(activeDescription);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = activeDescription;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setDescCopied(true);
+    setTimeout(() => setDescCopied(false), 2000);
   };
 
   return (
@@ -172,6 +270,33 @@ export const PostPreviewStage: React.FC<PostPreviewStageProps> = ({
         </div>
       </div>
 
+      {/* Format Selector Strip */}
+      <div className="mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+          {POST_TEMPLATES.map((tpl) => {
+            const active = (data.templateId || 'classic') === tpl.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => onTemplateChange(tpl.id)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-white border-blue-600 ring-1 ring-blue-600/20 text-slate-900 shadow-sm'
+                    : 'bg-white/75 border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
+                }`}
+              >
+                <TemplateWireframeIcon id={tpl.id} active={active} />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold truncate">{tpl.name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{tpl.subtitle}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Canvas Preview Surface */}
       <div
         className={`grid gap-5 items-start ${
@@ -185,9 +310,9 @@ export const PostPreviewStage: React.FC<PostPreviewStageProps> = ({
             </p>
           )}
           <div
-            className={`w-full overflow-hidden rounded-lg border border-slate-200 bg-[#0F2348] shadow-sm ${
-              viewMode === 'preview' ? 'max-w-[640px]' : ''
-            }`}
+            className={`w-full overflow-hidden rounded-lg border border-slate-200 shadow-sm ${
+              data.templateId === 'minimalist' ? 'bg-white' : 'bg-[#0F2348]'
+            } ${viewMode === 'preview' ? 'max-w-[640px]' : ''}`}
           >
             <canvas
               ref={canvasRef}
@@ -218,6 +343,57 @@ export const PostPreviewStage: React.FC<PostPreviewStageProps> = ({
       <p className="mt-3 text-center text-xs text-slate-500 tabular-nums">
         Output resolution: 1600 × 1600 px (1:1 Instagram & Facebook ready)
       </p>
+
+      {/* Auto-Generated Post Description */}
+      <div className="mt-5 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Post Description
+            </h3>
+            <p className="text-xs text-slate-500">
+              Auto-updates from your car details — copy and paste when posting
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {customDescription !== null && (
+              <button
+                type="button"
+                onClick={() => setCustomDescription(null)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Auto
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyDescription}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {descCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  Copied Description
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy Description
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          aria-label="Generated post description"
+          rows={15}
+          value={activeDescription}
+          onChange={(e) => setCustomDescription(e.target.value)}
+          className="w-full p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs sm:text-[13px] leading-relaxed text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-colors resize-y"
+        />
+      </div>
     </div>
   );
 };

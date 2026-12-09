@@ -25,6 +25,7 @@ export function parseVehicleSpecsText(rawText: string): Partial<CarPostData> {
         model = val;
       } else if (key === 'year') {
         year = val;
+        result.carYear = val;
       } else if (key.includes('mileage') || key === 'odo' || key === 'odometer') {
         result.spec1Value = val;
       } else if (key.includes('engine')) {
@@ -41,6 +42,12 @@ export function parseVehicleSpecsText(rawText: string): Partial<CarPostData> {
         } else {
           result.spec4Value = val;
         }
+      } else if (key.includes('steer') || key.includes('stree')) {
+        result.steering = val;
+      } else if (key.includes('color') || key.includes('colour')) {
+        result.color = val;
+      } else if (key.includes('seat')) {
+        result.seats = val;
       } else if (key.includes('price')) {
         const priceMatch = val.match(/\$?\s*([\d,]+(?:\.\d+)?)/);
         if (priceMatch) result.priceAmount = priceMatch[1];

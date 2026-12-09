@@ -63,7 +63,7 @@ export default function App() {
   };
 
   const handleLoadDraft = (draft: SavedDraft) => {
-    setPostData(draft.data);
+    setPostData({ ...DEFAULT_POST_DATA, ...draft.data });
   };
 
   const handleDeleteDraft = (id: string) => {
@@ -230,6 +230,7 @@ export default function App() {
               data={postData}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
+              onTemplateChange={(tpl) => updateField('templateId', tpl)}
               onSaveDraft={handleSaveDraft}
               draftSavedNotice={draftSavedNotice}
             />

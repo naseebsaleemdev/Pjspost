@@ -247,6 +247,94 @@ export const CarDetailsForm: React.FC<CarDetailsFormProps> = ({
             />
           </div>
         </div>
+
+        <div className="grid grid-cols-4 gap-2.5 pt-1">
+          <div>
+            <label htmlFor="caption-year" className={labelClass}>
+              Year
+            </label>
+            <input
+              id="caption-year"
+              type="text"
+              value={data.carYear}
+              onChange={(e) => onChange('carYear', e.target.value)}
+              placeholder="2016"
+              className={`${inputClass} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label htmlFor="caption-steering" className={labelClass}>
+              Steering
+            </label>
+            <input
+              id="caption-steering"
+              type="text"
+              value={data.steering}
+              onChange={(e) => onChange('steering', e.target.value)}
+              placeholder="RHD"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="caption-color" className={labelClass}>
+              Color
+            </label>
+            <input
+              id="caption-color"
+              type="text"
+              value={data.color}
+              onChange={(e) => onChange('color', e.target.value)}
+              placeholder="Blue"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="caption-seats" className={labelClass}>
+              Seats
+            </label>
+            <input
+              id="caption-seats"
+              type="text"
+              value={data.seats}
+              onChange={(e) => onChange('seats', e.target.value)}
+              placeholder="5"
+              className={`${inputClass} tabular-nums`}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Watermark Toggle */}
+      <section className="pt-5 border-t border-slate-200">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <label
+              htmlFor="bottom-watermark-toggle"
+              className="block text-sm font-semibold text-slate-900 cursor-pointer"
+            >
+              PJS Venture Watermark
+            </label>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Add branded PJS Venture logo badge at the bottom-right corner
+            </p>
+          </div>
+          <button
+            id="bottom-watermark-toggle"
+            type="button"
+            role="switch"
+            aria-checked={data.showBottomWatermark}
+            onClick={() => onChange('showBottomWatermark', !data.showBottomWatermark)}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+              data.showBottomWatermark ? 'bg-blue-700' : 'bg-slate-200'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                data.showBottomWatermark ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
       </section>
 
       {/* Section 4: Optional Fixed Template Branding & Footer Overrides */}
